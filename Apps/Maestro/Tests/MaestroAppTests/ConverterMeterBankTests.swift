@@ -29,7 +29,7 @@ struct ConverterMeterBankTests {
         while !condition(), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
-        #expect(condition(), "The app meter loop did not publish the expected frame")
+        try #require(condition(), "The app meter loop did not publish the expected frame")
     }
 
     @Test("late discovery publishes the real port-2 playback words, even with activity on port 1")
