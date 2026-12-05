@@ -72,6 +72,13 @@ and makes the two closure result types explicit. Menu actions, delegate retentio
 the 120-second timeout and driver activation/deactivation policy are unchanged.
 These fixes are required to compile and exercise the app-level regression tests.
 
+In CI run 4 all six new regressions passed both alone and in the full suite.
+Of 2,442 tests, one existing Core Audio wall-clock check failed under concurrent
+HAL load (3.062 seconds versus its two-second bound). The workflow now runs
+`rateWaitHonoursDeadline` in its own invocation and the other tests separately;
+it retains the original assertion and executes every test. Its log and xUnit
+report are separate artifacts. No Core Audio timeout or test bound is changed.
+
 Real hardware validation of this patch: **not run**. The report supplies the
 observed input to the regression test, not a successful hardware retest. For
 acceptance, run an appropriately signed app build on the affected Mac, select

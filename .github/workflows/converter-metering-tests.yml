@@ -41,11 +41,19 @@ jobs:
         run: |
           set -euo pipefail
           bash Tools/test-app.sh --jobs 4 --filter ConverterMeterBankTests --xunit-output "$GITHUB_WORKSPACE/converter-meter-results.xml" 2>&1 | tee converter-meter-tests.log
-      - name: Build and run all Swift package tests
+      # This existing wall-clock assertion uses the process-wide HAL. Running
+      # it with thousands of concurrent tests delays its task wakeups beyond
+      # the bound even though the 100 ms timeout itself is unchanged.
+      - name: Check the Core Audio deadline without concurrent HAL tests
         shell: bash
         run: |
           set -euo pipefail
-          bash Tools/test-app.sh --jobs 4 --xunit-output "$GITHUB_WORKSPACE/test-results.xml" 2>&1 | tee swift-test.log
+          bash Tools/test-app.sh --jobs 4 --filter rateWaitHonoursDeadline --xunit-output "$GITHUB_WORKSPACE/deadline-test-results.xml" 2>&1 | tee deadline-test.log
+      - name: Run the remaining Swift package tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash Tools/test-app.sh --jobs 4 --skip rateWaitHonoursDeadline --xunit-output "$GITHUB_WORKSPACE/test-results.xml" 2>&1 | tee swift-test.log
       - name: Compile the optimized app without signing or installation
         run: swift build --package-path Apps/Maestro --product MaestroApp -c release --jobs 4
       - name: Upload test evidence
@@ -59,5 +67,7 @@ jobs:
             test-results.xml
             converter-meter-tests.log
             converter-meter-results.xml
+            deadline-test.log
+            deadline-test-results.xml
           if-no-files-found: error
           retention-days: 14
