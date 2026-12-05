@@ -36,6 +36,11 @@ jobs:
           python3 Tools/check-public-source.py
           python3 Tools/check-versions.py
           bash Drivers/Thunderbolt/Scripts/test-thunderbolt-meter-map.sh
+      - name: Run the converter meter-loop regressions first
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash Tools/test-app.sh --jobs 4 --filter ConverterMeterBankTests --xunit-output "$GITHUB_WORKSPACE/converter-meter-results.xml" 2>&1 | tee converter-meter-tests.log
       - name: Build and run all Swift package tests
         shell: bash
         run: |
@@ -52,5 +57,7 @@ jobs:
             build-environment.txt
             swift-test.log
             test-results.xml
+            converter-meter-tests.log
+            converter-meter-results.xml
           if-no-files-found: error
           retention-days: 14

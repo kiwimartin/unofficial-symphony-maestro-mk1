@@ -10,9 +10,14 @@ struct ConverterMeterBankTests {
     private func makeState() -> (AppState, FakeThunderboltDriver) {
         let state = AppState()
         let driver = FakeThunderboltDriver()
+        let settings = DeviceSettingsStore()
+        // Peak Hold is Off by default. Explicitly enable it in the in-memory
+        // fixture to exercise the newly added channels' hold values as well.
+        settings.record(.uint32(MeterDisplaySettings.PeakHoldMode.infinite.wireValue),
+                        for: PropertyAddress(selector: .peakHoldMode))
         state.device = ThunderboltDeviceConnection(
             identifier: SimulatedDevice.symphonyIO32ch(deviceUID: "converter-meter-test").identifier,
-            audioDeviceID: 0, driver: driver)
+            audioDeviceID: 0, settingsStore: settings, driver: driver)
         state.transportType = .thunderbolt
         state.connectionMode = .hardware
         state.isHardwareInitialized = true
