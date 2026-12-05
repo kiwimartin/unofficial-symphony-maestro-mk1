@@ -63,6 +63,15 @@ exact toolchain uploaded as artifacts. The Linux workspace cannot compile the
 macOS frameworks; native build/test results are recorded in the pull request.
 No installer, signature, release tag or production artifact is produced.
 
+The first native CI build (Xcode 26.6 / Swift 6.3.3) also exposed three
+pre-existing compile errors in the synced main: eleven direct children in a
+`CommandsBuilder`, ambiguous `withExtendedLifetime` result typing in the existing
+deactivation timeout, and an untyped `compactMap` in `MixerStripReviewTests`.
+A separate build-fix commit splits Help into a second additive commands modifier
+and makes the two closure result types explicit. Menu actions, delegate retention,
+the 120-second timeout and driver activation/deactivation policy are unchanged.
+These fixes are required to compile and exercise the app-level regression tests.
+
 Real hardware validation of this patch: **not run**. The report supplies the
 observed input to the regression test, not a successful hardware retest. For
 acceptance, run an appropriately signed app build on the affected Mac, select

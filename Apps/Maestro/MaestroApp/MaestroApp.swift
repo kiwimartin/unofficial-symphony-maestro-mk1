@@ -318,6 +318,10 @@ struct MaestroApp: App {
                 }
             }
 
+        }
+        // CommandsBuilder accepts at most ten direct children. Keep Help in
+        // a second additive commands modifier without changing any menu action.
+        .commands {
             // Help menu — user manual + legal pages
             CommandGroup(replacing: .help) {
                 Button("Maestro Help") {

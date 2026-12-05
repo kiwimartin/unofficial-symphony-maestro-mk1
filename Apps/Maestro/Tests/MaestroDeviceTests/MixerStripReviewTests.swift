@@ -7,7 +7,7 @@ import Testing
 struct MixerStripReviewTests {
     private func property(_ writes: [ThunderboltPreset.Write], _ selector: AudioPropertySelector,
                           _ channel: Int) -> PropertyValue? {
-        writes.compactMap { write in
+        writes.compactMap { write -> PropertyValue? in
             guard case .property(let address, let value) = write,
                   address.selector == selector, Int(address.element & 0xffff) == channel else { return nil }
             return value

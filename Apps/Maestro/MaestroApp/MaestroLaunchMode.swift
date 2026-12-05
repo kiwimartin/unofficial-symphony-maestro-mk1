@@ -41,8 +41,8 @@ private final class DriverDeactivation: NSObject, OSSystemExtensionRequestDelega
         // The request holds its delegate weakly. Keep it alive while the main
         // queue delivers the result, including while macOS asks for approval.
         DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120)) { [delegate] in
-            withExtendedLifetime(delegate) {
-                fail("Timed out waiting for macOS to remove the ThunderBridge driver.")
+            Swift.withExtendedLifetime(delegate) { () -> Void in
+                Self.fail("Timed out waiting for macOS to remove the ThunderBridge driver.")
             }
         }
         OSSystemExtensionManager.shared.submitRequest(request)
