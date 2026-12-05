@@ -308,7 +308,13 @@ public final class FakeThunderboltDriver: ThunderboltDriverClient, @unchecked Se
                              firstChannel: vbusPublished > 0 ? vbusHardwareChannels + 1 : 0, flags: vbusFlags)
         }
     }
-    public func readMeters() -> [UInt32]? { nil }
+    private var meterFrame: [UInt32]?
+    /// An injected FPGA snapshot for app meter-poll tests; nil by default.
+    public var meterWords: [UInt32]? {
+        get { lock.withLock { meterFrame } }
+        set { lock.withLock { meterFrame = newValue } }
+    }
+    public func readMeters() -> [UInt32]? { lock.withLock { connected ? meterFrame : nil } }
     public func probeHardwareResponse() -> Bool { isConnected }
     public func readDriverBuild() -> UInt32? { driverBuild }
     public func readPort2State() -> SecondPortState? { port2 }

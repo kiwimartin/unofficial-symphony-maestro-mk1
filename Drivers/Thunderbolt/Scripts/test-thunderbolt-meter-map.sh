@@ -11,11 +11,12 @@ grep -q 'rawMixer\[6\] = dbW(130); rawMixer\[7\] = dbW(131)' "$APP_STATE"
 grep -q 'mixerMeterLevels.count >= 8' "$APP_STATE"
 
 # A powered-down Symphony can remain enumerated on PCIe while Core Audio has
-# stopped its I/O cycle. In that state the FPGA DMA snapshot is stale and must
-# not be decoded as live input or mixer activity.
+# stopped its I/O cycle. The health probe gates stale snapshots; a live unit
+# can still meter with no audio client (CardMeterReadRule).
 grep -q 'let tbAudioRunning = tbDev.isAudioRunning == true' "$APP_STATE"
-grep -q 'let allowMeterRead = tbAudioRunning &&' "$APP_STATE"
-grep -q 'self.thunderboltHardwareResponsive || extensionSwapPending' "$APP_STATE"
+grep -q 'let allowMeterRead = CardMeterReadRule.readsCard(' "$APP_STATE"
+grep -q 'hardwareResponsive: self.thunderboltHardwareResponsive' "$APP_STATE"
+grep -q 'extensionSwapGrace: extensionSwapPending' "$APP_STATE"
 grep -q 'thunderboltHardwareResponsive = false' "$APP_STATE"
 grep -q 'self.mixerMeterLevels = \[Double\](repeating: -60.0' "$APP_STATE"
 grep -q 'self.digitalInputPeakHold = \[Double\](repeating: -60.0' "$APP_STATE"

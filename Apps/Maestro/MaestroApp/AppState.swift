@@ -3996,6 +3996,7 @@ final class AppState: @unchecked Sendable {
         if outputPeakHold.count != outChCount {
             outputPeakHold = Array(repeating: -60.0, count: outChCount)
         }
+        resizeConverterMeterBanksIfNeeded()
         meterPollingTask = Task { @MainActor [weak self] in
             // One-shot diagnostic: log per-stream meter peaks 3s after start.
             // Helps identify which NonCA stream IDs carry input vs output signal.
@@ -4025,6 +4026,10 @@ final class AppState: @unchecked Sendable {
                     try? await Task.sleep(for: .milliseconds(100))
                     continue
                 }
+                // Discovery and the 32/64 port choice can settle after this
+                // task started. Size both banks before decoding or smoothing;
+                // otherwise output words 96-127 never reach a displayed strip.
+                self.resizeConverterMeterBanksIfNeeded()
                 // Hardware TDM metering via XPC (command 0x30) — reads directly from
                 // FPGA meter taps. Provides both input AND output levels. More accurate
                 // than software metering and shows output from all audio clients.
@@ -4424,13 +4429,6 @@ final class AppState: @unchecked Sendable {
                                 from: softwareInputs, count: ThunderboltInputMeterMap.hostInputCount)
                             }
                         }
-                        // Converters: 32 to 64 channels can change without a
-                        // reconnect, so the arrays grow to the host channels in use.
-                        if let needed = self.thunderboltInputMeterLayout?.converterLayout?.hostInputCount,
-                           self.inputMeterLevels.count < needed {
-                            self.inputMeterLevels += [Double](repeating: -60.0, count: needed - self.inputMeterLevels.count)
-                            self.inputPeakHold += [Double](repeating: -60.0, count: max(0, needed - self.inputPeakHold.count))
-                        }
                         newInput = ThunderboltInputMeterMap.stripLevels(
                             host: hostInputs, words: meterWords, count: self.inputMeterLevels.count)
                         self.digitalInputMeterLevels = self.smoothMeterLevels(
@@ -4728,6 +4726,34 @@ final class AppState: @unchecked Sendable {
                     try? await Task.sleep(for: .milliseconds(idle ? 1000 : 50))
                 }
             }
+        }
+    }
+
+    /// The daemon's stream count and the connection identifier can still say
+    /// 32 when converter discovery finishes with 64 outputs. Converter strips
+    /// follow the current per-direction host map, not that startup count.
+    /// Also used before each poll so late discovery and 32/64 changes work
+    /// without restarting the task. This changes presentation storage only.
+    @MainActor
+    func resizeConverterMeterBanksIfNeeded() {
+        guard transportType == .thunderbolt,
+              let system = cardLayout.converterLayout else { return }
+        func resized(_ values: [Double], count: Int) -> [Double] {
+            if values.count == count { return values }
+            return Array(values.prefix(count))
+                + Array(repeating: -60.0, count: max(0, count - values.count))
+        }
+        if inputMeterLevels.count != system.hostInputCount {
+            inputMeterLevels = resized(inputMeterLevels, count: system.hostInputCount)
+        }
+        if inputPeakHold.count != system.hostInputCount {
+            inputPeakHold = resized(inputPeakHold, count: system.hostInputCount)
+        }
+        if outputMeterLevels.count != system.hostOutputCount {
+            outputMeterLevels = resized(outputMeterLevels, count: system.hostOutputCount)
+        }
+        if outputPeakHold.count != system.hostOutputCount {
+            outputPeakHold = resized(outputPeakHold, count: system.hostOutputCount)
         }
     }
 
